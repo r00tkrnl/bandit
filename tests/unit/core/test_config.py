@@ -317,3 +317,18 @@ class TestTomlConfig(TestConfigCompat):
         """
     )
     suffix = ".toml"
+
+
+class TestMalformedRoot(testtools.TestCase):
+    def test_non_mapping_root_is_rejected(self):
+        # A root that is not a mapping must be rejected with ConfigError
+        # instead of failing later in validate() with a TypeError.
+        malformed = ("", "null\n", "true\n", "42\n", "text\n", "- a\n")
+        for contents in malformed:
+            f = self.useFixture(TempFile(contents))
+            self.assertRaises(utils.ConfigError, config.BanditConfig, f.name)
+
+    def test_empty_mapping_root_is_valid(self):
+        f = self.useFixture(TempFile("{}\n"))
+        b_config = config.BanditConfig(f.name)
+        self.assertIsInstance(b_config.config, dict)
