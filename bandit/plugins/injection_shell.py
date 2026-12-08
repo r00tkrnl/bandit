@@ -14,10 +14,19 @@ from bandit.core import test_properties as test
 full_path_match = re.compile(r"^(?:[A-Za-z](?=\:)|[\\\/\.])")
 
 
-def _evaluate_shell_call(context):
-    no_formatting = isinstance(
-        context.node.args[0], ast.Constant
-    ) and isinstance(context.node.args[0].value, str)
+def _get_command_node(context):
+    if context.node.args:
+        return context.node.args[0]
+    for key in context.node.keywords:
+        if key.arg in ("args", "cmd", "command"):
+            return key.value
+    return None
+
+
+def _evaluate_shell_call(node):
+    no_formatting = isinstance(node, ast.Constant) and isinstance(
+        node.value, str
+    )
 
     if no_formatting:
         return bandit.LOW
@@ -208,8 +217,9 @@ def subprocess_popen_with_shell_equals_true(context, config):
     """  # noqa: E501
     if config and context.call_function_name_qual in config["subprocess"]:
         if has_shell(context):
-            if len(context.call_args) > 0:
-                sev = _evaluate_shell_call(context)
+            node = _get_command_node(context)
+            if node is not None:
+                sev = _evaluate_shell_call(node)
                 if sev == bandit.LOW:
                     return bandit.Issue(
                         severity=bandit.LOW,
@@ -484,8 +494,9 @@ def start_process_with_a_shell(context, config):
 
     """  # noqa: E501
     if config and context.call_function_name_qual in config["shell"]:
-        if len(context.call_args) > 0:
-            sev = _evaluate_shell_call(context)
+        node = _get_command_node(context)
+        if node is not None:
+            sev = _evaluate_shell_call(node)
             if sev == bandit.LOW:
                 return bandit.Issue(
                     severity=bandit.LOW,
