@@ -292,11 +292,16 @@ def add_region_and_context_region(
     else:
         snippet = None
 
+    start_column = col_offset + 1
+    end_column = end_col_offset + 1
+    if end_column < start_column:
+        end_column = start_column
+
     physical_location.region = om.Region(
         start_line=line_range[0],
         end_line=line_range[1] if len(line_range) > 1 else line_range[0],
-        start_column=col_offset + 1,
-        end_column=end_col_offset + 1,
+        start_column=start_column,
+        end_column=end_column,
         snippet=snippet,
     )
 

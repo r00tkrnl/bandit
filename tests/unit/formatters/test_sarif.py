@@ -137,3 +137,16 @@ class SarifFormatterTests(testtools.TestCase):
                 self.tmp_fname,
                 physicalLocation["artifactLocation"]["uri"],
             )
+
+    def test_region_end_column_after_start_column_without_end_column(self):
+        location = sarif.om.PhysicalLocation()
+        sarif.add_region_and_context_region(location, [3], 25, 0, "")
+
+        self.assertEqual(26, location.region.start_column)
+        self.assertEqual(26, location.region.end_column)
+
+        location = sarif.om.PhysicalLocation()
+        sarif.add_region_and_context_region(location, [3], 6, 17, "")
+
+        self.assertEqual(7, location.region.start_column)
+        self.assertEqual(18, location.region.end_column)
